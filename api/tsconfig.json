@@ -11,6 +11,6 @@
     "forceConsistentCasingInFileNames": true,
     "declaration": true
   },
-  "include": ["src/**/*.ts"],
+  "include": ["shared/**/*.ts", "spaces-get/**/*.ts", "spaces-create/**/*.ts", "reservations-get/**/*.ts", "reservations-create/**/*.ts", "reservations-delete/**/*.ts"],
   "exclude": ["node_modules", "dist"]
 }

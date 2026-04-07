@@ -38,7 +38,7 @@ const useStyles = makeStyles({
     border: `1px solid #e1e1e1`,
     ":hover": {
       backgroundColor: "#f0f6ff",
-      borderColor: "#0078d4",
+      border: `1px solid #0078d4`,
       boxShadow: tokens.shadow2,
     },
   },

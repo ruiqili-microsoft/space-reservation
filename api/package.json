@@ -2,7 +2,6 @@
   "name": "space-reservation-api",
   "version": "1.0.0",
   "private": true,
-  "main": "dist/src/functions/index.js",
   "scripts": {
     "build": "tsc",
     "prestart": "npm run build",
@@ -10,7 +9,7 @@
   },
   "dependencies": {
     "@azure/data-tables": "^13.2.2",
-    "@azure/functions": "^4.5.0"
+    "@azure/functions": "^3.5.0"
   },
   "devDependencies": {
     "typescript": "^5.5.3",
