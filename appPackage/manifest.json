@@ -1,0 +1,42 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.17",
+  "version": "1.0.0",
+  "id": "{{APP_ID}}",
+  "developer": {
+    "name": "Space Reservation",
+    "websiteUrl": "https://localhost:53000",
+    "privacyUrl": "https://localhost:53000/privacy",
+    "termsOfUseUrl": "https://localhost:53000/terms"
+  },
+  "name": {
+    "short": "Space Reservation",
+    "full": "Space Reservation - Book shared spaces"
+  },
+  "description": {
+    "short": "Reserve ping pong rooms, game rooms, and more",
+    "full": "A simple app to reserve shared spaces like ping pong rooms, game rooms, and nap rooms. View availability and book time slots directly in Teams."
+  },
+  "icons": {
+    "outline": "outline.png",
+    "color": "color.png"
+  },
+  "accentColor": "#5B5FC7",
+  "staticTabs": [
+    {
+      "entityId": "reservation",
+      "name": "Reserve a Space",
+      "contentUrl": "{{TAB_ENDPOINT}}/index.html",
+      "scopes": ["personal"]
+    }
+  ],
+  "configurableTabs": [
+    {
+      "configurationUrl": "{{TAB_ENDPOINT}}/index.html",
+      "canUpdateConfiguration": false,
+      "scopes": ["team", "groupChat"]
+    }
+  ],
+  "permissions": ["identity"],
+  "validDomains": ["{{TAB_DOMAIN}}"]
+}
