@@ -2,26 +2,25 @@
 
 Deploy the app so everyone in your org can access it via browser or Teams.
 
-## Recommended: Azure Static Web Apps (simplest, cheapest)
+## Recommended: Azure App Service (Free F1 tier)
 
-One Azure resource hosts both frontend + API. Built-in Azure AD auth.
-Cost: **Free tier** handles this easily.
+One Azure resource hosts both frontend + API as a single Express app.
+Built-in Easy Auth for Azure AD login — **no client secret required**.
 
 ---
 
 ### Step 1: Create Azure Resources (one-time, ~5 min)
 
-#### 1a. Azure Portal → Create Static Web App
+#### 1a. Azure Portal → Create App Service
 1. Go to https://portal.azure.com
-2. Search **"Static Web Apps"** → Create
+2. Search **"App Services"** → Create → **Web App**
 3. Fill in:
    - **Resource Group**: create new, e.g. `rg-space-reservation`
-   - **Name**: `space-reservation`
-   - **Plan**: Free
+   - **Name**: `space-reservation` (globally unique, becomes `space-reservation.azurewebsites.net`)
+   - **Runtime stack**: Node 20 LTS
    - **Region**: East Asia (closest to Beijing)
-   - **Deployment source**: Other (we'll deploy manually)
+   - **Pricing plan**: Free F1
 4. Click **Review + Create** → **Create**
-5. Once created, go to the resource → **Overview** → copy **Deployment token**
 
 #### 1b. Create Azure Storage Account (for Table Storage)
 1. Azure Portal → Search **"Storage accounts"** → Create
@@ -33,44 +32,51 @@ Cost: **Free tier** handles this easily.
    - **Redundancy**: LRS (cheapest)
 3. Create → Go to resource → **Access keys** → copy **Connection string**
 
-#### 1c. Configure the Static Web App
-1. Go to your Static Web App → **Configuration** → **Application settings**
-2. Add this setting:
+#### 1c. Configure App Settings
+1. Go to your App Service → **Settings** → **Environment variables**
+2. Add:
 
 | Name | Value |
 |------|-------|
-| `AzureWebJobsStorage` | *(paste Storage Account connection string)* |
+| `AZURE_STORAGE_CONNECTION` | *(paste Storage Account connection string)* |
 
-> **Note:** No Azure AD app registration is needed! The app uses SWA's
-> built-in pre-configured AAD provider, which handles Microsoft login
-> automatically — no client ID or secret required.
+#### 1d. Enable Azure AD Authentication (Easy Auth — no secret needed!)
+1. Go to your App Service → **Settings** → **Authentication**
+2. Click **Add identity provider**
+3. Select **Microsoft**
+4. Keep defaults:
+   - **App registration type**: Create new
+   - **Supported account types**: Current tenant - Single tenant
+5. Click **Add**
+
+> Easy Auth handles AAD login automatically at the platform level.
+> No client secret or app registration manual setup needed!
 
 ---
 
-### Step 2: Build & Deploy (~2 min)
-
-Run these commands from `C:\Repos\space-reservation`:
+### Step 2: Build & Deploy (~3 min)
 
 ```powershell
-# Install SWA CLI (one-time)
-npm install -g @azure/static-web-apps-cli
+cd C:\Repos\space-reservation
 
-# Build frontend
-cd tabs
+# Build everything (frontend + server)
 npm run build
-cd ..
 
-# Build API
-cd api
-npm run build
-cd ..
-
-# Deploy (paste your deployment token)
-swa deploy ./tabs/dist --api-location ./api --deployment-token <YOUR_TOKEN>
+# Deploy using Azure CLI
+az webapp deploy --resource-group rg-space-reservation --name space-reservation --src-path . --type zip
 ```
 
-That's it. Your app is live at:
-**https://\<your-swa-name\>.azurestaticapps.net**
+Or use **ZIP deploy** manually:
+```powershell
+# Create deployment zip (includes server/dist, tabs/dist, node_modules, web.config)
+Compress-Archive -Path server, tabs/dist, node_modules, package.json, web.config -DestinationPath deploy.zip -Force
+
+# Deploy via Azure CLI
+az webapp deployment source config-zip --resource-group rg-space-reservation --name space-reservation --src deploy.zip
+```
+
+Your app is live at:
+**https://\<your-app-name\>.azurewebsites.net**
 
 ---
 
@@ -79,8 +85,8 @@ That's it. Your app is live at:
 #### Option A: Sideload (for testing)
 1. Edit `appPackage/manifest.json`:
    - Replace `{{APP_ID}}` with a new GUID (run `[guid]::NewGuid()` in PowerShell)
-   - Replace `{{TAB_ENDPOINT}}` with `https://<your-swa-name>.azurestaticapps.net`
-   - Replace `{{TAB_DOMAIN}}` with `<your-swa-name>.azurestaticapps.net`
+   - Replace `{{TAB_ENDPOINT}}` with `https://<your-app-name>.azurewebsites.net`
+   - Replace `{{TAB_DOMAIN}}` with `<your-app-name>.azurewebsites.net`
 2. Create two 32x32 and 192x192 PNG icons named `outline.png` and `color.png` in `appPackage/`
 3. Zip the `appPackage/` folder
 4. Teams → Apps → **Manage your apps** → **Upload a custom app** → select the zip
@@ -97,9 +103,9 @@ That's it. Your app is live at:
 ### Step 4: Share the Link
 
 Once deployed, share via:
-- **Direct URL**: `https://<your-swa-name>.azurestaticapps.net`
+- **Direct URL**: `https://<your-app-name>.azurewebsites.net`
 - **Teams**: Pin the tab in a channel → everyone in that channel sees it
-- **Email/Chat**: Just send the link — AAD auth ensures only company accounts can access
+- **Email/Chat**: Just send the link — Easy Auth ensures only company accounts can access
 
 ---
 
@@ -108,11 +114,12 @@ Once deployed, share via:
 ```
 Browser / Teams Tab
      │
-     ▼  HTTPS (Azure AD SSO)
+     ▼  HTTPS (Azure AD Easy Auth)
 ┌─────────────────────────────────┐
-│  Azure Static Web Apps (Free)   │
+│  Azure App Service (Free F1)    │
+│  ├── Express.js server          │
 │  ├── Frontend: React SPA        │
-│  └── API: Azure Functions        │
+│  └── API: /api/* routes         │
 └──────────┬──────────────────────┘
            │
            ▼
@@ -126,10 +133,9 @@ Browser / Teams Tab
 
 | Resource | Tier | Monthly Cost |
 |----------|------|-------------|
-| Static Web App | Free | $0 |
-| Azure Functions (bundled) | Free | $0 |
+| App Service | Free F1 | $0 |
 | Azure Table Storage | Pay-per-use | ~$0.01 |
-| Azure AD | Included with M365 | $0 |
+| Azure AD (Easy Auth) | Included with M365 | $0 |
 | **Total** | | **~$0.01/month** |
 
 ## Updating After Deployment
@@ -137,16 +143,16 @@ Browser / Teams Tab
 When you make changes:
 ```powershell
 cd C:\Repos\space-reservation
-cd tabs && npm run build && cd ..
-cd api && npm run build && cd ..
-swa deploy ./tabs/dist --api-location ./api --deployment-token <YOUR_TOKEN>
+npm run build
+Compress-Archive -Path server, tabs/dist, node_modules, package.json, web.config -DestinationPath deploy.zip -Force
+az webapp deployment source config-zip --resource-group rg-space-reservation --name space-reservation --src deploy.zip
 ```
 
 ## Adding More Rooms Later
 
 Use the API directly:
 ```powershell
-Invoke-RestMethod -Uri "https://<your-swa-url>/api/spaces" -Method POST -ContentType "application/json" -Body '{
+Invoke-RestMethod -Uri "https://<your-app-url>/api/spaces" -Method POST -ContentType "application/json" -Body '{
   "id": "game-room",
   "displayName": "Game Room",
   "location": "Beijing, Building 2, Floor 2",
@@ -156,4 +162,14 @@ Invoke-RestMethod -Uri "https://<your-swa-url>/api/spaces" -Method POST -Content
 }'
 ```
 
-Or add them in `api/src/functions/index.ts` defaults and redeploy.
+## Local Development
+
+```powershell
+# Start storage emulator
+azurite --silent --location .azurite
+
+# Build & run
+npm run build
+npm start
+# → http://localhost:8080
+```

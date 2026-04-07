@@ -7,7 +7,7 @@ Book shared spaces (ping pong room, game room, nap room, etc.) directly in Micro
 ```
 Teams Tab (React + Fluent UI + Vite)
         ↕  REST API  (/api/*)
-Azure Functions v4 (Node.js)
+Express.js Server (Node.js)
         ↕
 Azure Table Storage (or Azurite for local dev)
 ```
@@ -16,7 +16,6 @@ Azure Table Storage (or Azurite for local dev)
 
 ### Prerequisites
 - **Node.js** 18+
-- **Azure Functions Core Tools** v4: `npm i -g azure-functions-core-tools@4 --unsafe-perm true`
 - **Azurite** (local storage emulator): `npm i -g azurite`
 
 ### 1. Start the storage emulator
@@ -24,62 +23,47 @@ Azure Table Storage (or Azurite for local dev)
 azurite --silent --location .azurite &
 ```
 
-### 2. Start the API (Azure Functions)
+### 2. Build & Run
 ```bash
-cd api
 npm install
+npm run build
+npm start
+# → runs on http://localhost:8080
+```
 npm start
 # → runs on http://localhost:7071
 ```
 
-### 3. Start the frontend
+### 3. Open in browser
+Go to **http://localhost:8080** — it works standalone outside Teams for development.
+
+For frontend-only development with hot reload:
 ```bash
 cd tabs
 npm install
 npm run dev
-# → runs on http://localhost:53000
-# → proxies /api/* → localhost:7071
+# → runs on http://localhost:53000 with API proxy to localhost:8080
 ```
-
-### 4. Open in browser
-Go to **http://localhost:53000** — it works standalone outside Teams for development.
 
 ## Deploy to Azure
 
-### Option A: Azure Static Web Apps (Recommended — simplest)
-One resource hosts both frontend + API:
+### Azure App Service (Recommended)
+Single resource hosts frontend + API as one Express app:
 
 ```bash
-# Install the SWA CLI
-npm i -g @azure/static-web-apps-cli
+# Build everything
+npm run build
 
-# Build frontend
-cd tabs && npm run build && cd ..
-
-# Deploy (creates Azure resource on first run)
-swa deploy ./tabs/dist --api-location ./api \
-    --deployment-token <YOUR_SWA_DEPLOYMENT_TOKEN>
+# Deploy via Azure CLI
+Compress-Archive -Path server, tabs/dist, node_modules, package.json, web.config -DestinationPath deploy.zip -Force
+az webapp deployment source config-zip --resource-group rg-space-reservation --name space-reservation --src deploy.zip
 ```
 
-To get a deployment token:
-1. Go to Azure Portal → Create **Static Web App**
-2. Skip the GitHub connection (we deploy manually)
-3. Copy the **deployment token** from the Overview page
-
-### Option B: Separate resources
-- **Frontend**: Deploy `tabs/dist/` to Azure Blob Storage static website or Azure App Service
-- **API**: Deploy `api/` to Azure Functions App
-- Update `vite.config.ts` proxy to point to the Functions URL
+See [DEPLOYMENT.md](DEPLOYMENT.md) for full step-by-step instructions including
+Azure AD authentication setup (Easy Auth — no client secret needed).
 
 ### Connect to real Azure Table Storage
-Replace `UseDevelopmentStorage=true` in `api/local.settings.json` with your connection string:
-```json
-{
-  "Values": {
-    "AzureWebJobsStorage": "DefaultEndpointsProtocol=https;AccountName=...;AccountKey=...;EndpointSuffix=core.windows.net"
-  }
-}
-```
+Set the `AZURE_STORAGE_CONNECTION` environment variable in your App Service with your Storage Account connection string.
 
 ## Install in Teams
 
