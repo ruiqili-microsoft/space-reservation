@@ -35,33 +35,19 @@ Cost: **Free tier** handles this easily.
 
 #### 1c. Configure the Static Web App
 1. Go to your Static Web App → **Configuration** → **Application settings**
-2. Add these settings:
+2. Add this setting:
 
 | Name | Value |
 |------|-------|
 | `AzureWebJobsStorage` | *(paste Storage Account connection string)* |
-| `AAD_CLIENT_ID` | *(from Step 2 below)* |
-| `AAD_CLIENT_SECRET` | *(from Step 2 below)* |
+
+> **Note:** No Azure AD app registration is needed! The app uses SWA's
+> built-in pre-configured AAD provider, which handles Microsoft login
+> automatically — no client ID or secret required.
 
 ---
 
-### Step 2: Register Azure AD App (for company login, ~5 min)
-
-1. Go to https://portal.azure.com → **Azure Active Directory** → **App registrations** → **New registration**
-2. Fill in:
-   - **Name**: `Space Reservation`
-   - **Supported account types**: "Accounts in this organizational directory only" (Microsoft only)
-   - **Redirect URI**: Web → `https://<your-swa-name>.azurestaticapps.net/.auth/login/aad/callback`
-3. Click **Register**
-4. Copy **Application (client) ID** → this is your `AAD_CLIENT_ID`
-5. Go to **Certificates & secrets** → **New client secret** → copy the **Value** → this is your `AAD_CLIENT_SECRET`
-6. Go to **Authentication** → ensure the redirect URI is correct
-
-Now paste both values into the Static Web App Configuration (Step 1c).
-
----
-
-### Step 3: Build & Deploy (~2 min)
+### Step 2: Build & Deploy (~2 min)
 
 Run these commands from `C:\Repos\space-reservation`:
 
@@ -88,7 +74,7 @@ That's it. Your app is live at:
 
 ---
 
-### Step 4: Install in Teams (optional, ~3 min)
+### Step 3: Install in Teams (optional, ~3 min)
 
 #### Option A: Sideload (for testing)
 1. Edit `appPackage/manifest.json`:
@@ -108,7 +94,7 @@ That's it. Your app is live at:
 
 ---
 
-### Step 5: Share the Link
+### Step 4: Share the Link
 
 Once deployed, share via:
 - **Direct URL**: `https://<your-swa-name>.azurestaticapps.net`

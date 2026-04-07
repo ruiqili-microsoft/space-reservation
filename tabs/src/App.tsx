@@ -215,6 +215,7 @@ export default function App() {
 
   useEffect(() => {
     (async () => {
+      // Try Teams SDK first (when running inside Teams)
       try {
         const { app } = await import("@microsoft/teams-js");
         await app.initialize();
@@ -224,21 +225,43 @@ export default function App() {
             name: ctx.user.displayName ?? ctx.user.userPrincipalName ?? "User",
             email: ctx.user.userPrincipalName ?? "",
           });
+          return;
         }
       } catch {
-        const name = localStorage.getItem("sr_user_name");
-        const email = localStorage.getItem("sr_user_email");
-        if (name && email) {
-          setUser({ name, email });
-        } else {
-          const n = prompt("Enter your name:", "Guest") ?? "Guest";
-          const e =
-            prompt("Enter your email:", "guest@example.com") ??
-            "guest@example.com";
-          localStorage.setItem("sr_user_name", n);
-          localStorage.setItem("sr_user_email", e);
-          setUser({ name: n, email: e });
+        // Not in Teams — fall through
+      }
+
+      // Try SWA built-in auth (/.auth/me)
+      try {
+        const res = await fetch("/.auth/me");
+        if (res.ok) {
+          const data = await res.json();
+          const principal = data?.clientPrincipal;
+          if (principal) {
+            setUser({
+              name: principal.userDetails ?? principal.userId ?? "User",
+              email: principal.userDetails ?? "",
+            });
+            return;
+          }
         }
+      } catch {
+        // SWA auth not available (local dev)
+      }
+
+      // Fallback for local development
+      const name = localStorage.getItem("sr_user_name");
+      const email = localStorage.getItem("sr_user_email");
+      if (name && email) {
+        setUser({ name, email });
+      } else {
+        const n = prompt("Enter your name:", "Guest") ?? "Guest";
+        const e =
+          prompt("Enter your email:", "guest@example.com") ??
+          "guest@example.com";
+        localStorage.setItem("sr_user_name", n);
+        localStorage.setItem("sr_user_email", e);
+        setUser({ name: n, email: e });
       }
     })();
   }, []);
